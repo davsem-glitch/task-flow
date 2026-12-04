@@ -10,14 +10,28 @@ if (!process.env.MONGODB_URI) {
 }
 
 const app = express();
-const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://127.0.0.1:5500')
+const defaultFrontendOrigins = [
+  'http://127.0.0.1:5500',
+  'https://todo-list-ui-jco7.onrender.com'
+];
+
+function normalizeOrigin(origin) {
+  try {
+    return new URL(origin).origin;
+  } catch (_error) {
+    return origin.trim().replace(/\/+$/, '');
+  }
+}
+
+const allowedOrigins = (process.env.FRONTEND_ORIGIN || defaultFrontendOrigins.join(','))
   .split(',')
   .map((origin) => origin.trim())
-  .filter(Boolean);
+  .filter(Boolean)
+  .map(normalizeOrigin);
 
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) return callback(null, true);
     callback(new Error('This frontend origin is not allowed by CORS.'));
   }
 }));
