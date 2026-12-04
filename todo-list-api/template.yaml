@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: TaskFlow API using AWS Lambda and API Gateway HTTP API
+
+Parameters:
+  FrontendOrigin:
+    Type: String
+    Default: http://127.0.0.1:5500
+    Description: Exact frontend origin allowed by CORS
+
+Resources:
+  TaskFlowApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+
+  TaskFlowFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .aws-package/
+      Handler: lambda.handler
+      Runtime: nodejs22.x
+      Timeout: 30
+      MemorySize: 512
+      Environment:
+        Variables:
+          MONGODB_URI: '{{resolve:secretsmanager:taskflow/mongodb-uri:SecretString}}'
+          FRONTEND_ORIGIN: !Ref FrontendOrigin
+      Events:
+        Root:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TaskFlowApi
+            Path: /
+            Method: ANY
+        Proxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TaskFlowApi
+            Path: /{proxy+}
+            Method: ANY
+
+Outputs:
+  ApiUrl:
+    Description: HTTPS endpoint for the TaskFlow API
+    Value: !Sub 'https://${TaskFlowApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'

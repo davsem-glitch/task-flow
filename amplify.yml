@@ -1,0 +1,16 @@
+version: 1
+applications:
+  - appRoot: todo-list-ui
+    frontend:
+      buildPath: /
+      phases:
+        build:
+          commands:
+            - test -n "$TODO_API_BASE_URL" || (echo "TODO_API_BASE_URL must be set in Amplify environment variables" && exit 1)
+            - printf 'window.TODO_API_BASE_URL = "%s";\n' "$TODO_API_BASE_URL" > todo-list-ui/js/runtime-config.js
+      artifacts:
+        baseDirectory: todo-list-ui
+        files:
+          - '**/*'
+      cache:
+        paths: []

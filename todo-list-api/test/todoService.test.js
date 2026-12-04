@@ -1,8 +1,10 @@
 // Runtime validation coverage for API-backed todo operations.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
+import mongoose from 'mongoose';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const serviceSource = readFileSync(
@@ -10,13 +12,13 @@ const serviceSource = readFileSync(
   'utf8'
 );
 
-function createService(hostname, fetchMock) {
+function createService(hostname, fetchMock, configuredApiUrl = '') {
   const storedValues = new Map();
   const localStorage = {
     getItem: vi.fn((key) => storedValues.get(key) ?? null),
     setItem: vi.fn((key, value) => storedValues.set(key, value))
   };
-  const window = { location: { hostname } };
+  const window = { location: { hostname }, TODO_API_BASE_URL: configuredApiUrl };
   const AppUtils = {
     createId: (prefix) => `${prefix}-test-id`,
     toDateInput: () => '2026-12-04'
@@ -42,12 +44,16 @@ describe('TodoService API integration', () => {
   it('loads production todos from the API without saving them to localStorage', async () => {
     const todos = [{ id: 'todo-1', title: 'From MongoDB', status: 'active' }];
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse(todos));
-    const { service, localStorage } = createService('todo-list-ui-jco7.onrender.com', fetchMock);
+    const { service, localStorage } = createService(
+      'task-flow.amplifyapp.com',
+      fetchMock,
+      'https://api.example.aws/api'
+    );
 
     await expect(service.getTodos()).resolves.toMatchObject([{ id: 'todo-1', title: 'From MongoDB' }]);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://backend-vpzh.onrender.com/api/todos',
+      'https://api.example.aws/api/todos',
       expect.any(Object)
     );
     expect(localStorage.setItem).not.toHaveBeenCalledWith('taskflow_todos_v1', expect.anything());
@@ -68,11 +74,43 @@ describe('TodoService API integration', () => {
 
   it('surfaces network and API failures to callers', async () => {
     const networkFailure = vi.fn().mockRejectedValue(new TypeError('offline'));
-    const networkService = createService('todo-list-ui-jco7.onrender.com', networkFailure).service;
+    const networkService = createService(
+      'task-flow.amplifyapp.com',
+      networkFailure,
+      'https://api.example.aws/api'
+    ).service;
     await expect(networkService.getTodos()).rejects.toThrow('Could not connect to the Todo API');
 
     const apiFailure = vi.fn().mockResolvedValue(jsonResponse({ error: 'Database unavailable.' }, 503));
-    const apiService = createService('todo-list-ui-jco7.onrender.com', apiFailure).service;
+    const apiService = createService(
+      'task-flow.amplifyapp.com',
+      apiFailure,
+      'https://api.example.aws/api'
+    ).service;
     await expect(apiService.getTodos()).rejects.toThrow('Database unavailable.');
+  });
+
+  it('serves the Express welcome route through the Lambda adapter with CORS', async () => {
+    process.env.MONGODB_URI = 'mongodb://unused-in-test';
+    process.env.FRONTEND_ORIGIN = 'https://ui.example.test';
+    const apiRequire = createRequire(import.meta.url);
+    const handler = apiRequire('../lambda.js').handler;
+    vi.spyOn(mongoose, 'connect').mockResolvedValue(mongoose);
+
+    const response = await handler({
+      version: '2.0',
+      routeKey: 'GET /',
+      rawPath: '/',
+      rawQueryString: '',
+      headers: { origin: 'https://ui.example.test' },
+      requestContext: {
+        http: { method: 'GET', path: '/', protocol: 'HTTP/1.1', sourceIp: '127.0.0.1' }
+      },
+      isBase64Encoded: false
+    }, { callbackWaitsForEmptyEventLoop: true });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['access-control-allow-origin']).toBe('https://ui.example.test');
+    expect(JSON.parse(response.body)).toMatchObject({ name: 'TaskFlow Todo API', status: 'ok' });
   });
 });

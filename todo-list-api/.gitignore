@@ -1,5 +1,8 @@
 node_modules/
 .env
 .tsupgrader/
+.aws-sam/
+.aws-package/
+samconfig.toml
 npm-debug.log*
 *.log

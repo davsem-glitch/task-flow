@@ -44,11 +44,11 @@ todo-list-ui/
 3. Start VS Code **Live Server** from this folder's `index.html`, using `http://127.0.0.1:5500` (the default allowed CORS origin).
 4. Check `http://localhost:3000/api/health` to confirm the API and database are connected.
 
-The frontend uses `http://localhost:3000/api` on `localhost` and `127.0.0.1`, and `https://backend-vpzh.onrender.com/api` on deployed hosts. Set `window.TODO_API_BASE_URL` before loading `js/todoService.js` to override either default. Todos load from and save to the API; localStorage is read only for a one-time migration of older saved todos. Google Fonts require an internet connection.
+The frontend uses `http://localhost:3000/api` on `localhost` and `127.0.0.1`. On AWS Amplify, `TODO_API_BASE_URL` configures the API endpoint at build time through `amplify.yml`. Todos load from and save to the API; localStorage is read only for a one-time migration of older saved todos. Google Fonts require an internet connection.
 
-## Deploy on Render
+## Deploy on AWS Amplify Hosting
 
-Deploy this folder as a **Static Site** with Root Directory `todo-list-ui`, no build command, and Publish Directory `.`. The deployed UI selects the production API URL automatically. The API's `FRONTEND_ORIGIN` must include `https://todo-list-ui-jco7.onrender.com`.
+Connect this repository to Amplify. In the monorepo settings set `AMPLIFY_MONOREPO_APP_ROOT` to `todo-list-ui`; the root `amplify.yml` builds and publishes that folder. After deploying the API with AWS SAM, set Amplify environment variable `TODO_API_BASE_URL` to the API Gateway `ApiUrl` output plus `/api`, then redeploy. This is a public API URL, not a secret. After Amplify creates its site URL, update the API stack's `FrontendOrigin` parameter to that exact origin and redeploy the API.
 
 ## Data storage and existing data
 

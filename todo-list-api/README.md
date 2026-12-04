@@ -61,14 +61,18 @@ This backend currently handles todos only. The frontend's categories and habits 
 
 The frontend connects to `http://localhost:3000/api` by default. When its first request finds an empty API, it imports saved todos from that browser once; the original localStorage records remain as a backup. Start the frontend through Live Server at the origin listed in `FRONTEND_ORIGIN`.
 
-## Deploy on Render
+## Deploy API on AWS Lambda + API Gateway
 
-Create a **Web Service** from this repository with:
+The `template.yaml` deploys the existing Express routes through AWS Lambda and an API Gateway HTTP API. This gives the browser a public HTTPS API URL. Install AWS SAM CLI, create the Secrets Manager secret described below, then from this directory run:
 
-- Root Directory: `todo-list-api`
-- Build Command: `npm install`
-- Start Command: `npm start`
+```powershell
+.\prepare-aws.ps1
+sam build --template-file template.yaml
+sam deploy --guided --template-file .aws-sam\build\template.yaml
+```
 
-Set `MONGODB_URI` in the Render service's Environment settings to the MongoDB Atlas connection string. Set `FRONTEND_ORIGIN` to `https://todo-list-ui-jco7.onrender.com` (or a comma-separated list of allowed origins). Do not set `PORT` manually; Render provides it. The server binds to `0.0.0.0` and uses `process.env.PORT`.
+The preparation script copies only the Lambda source, routes, models, and package manifests into `.aws-package/`; it deliberately excludes `.env`.
 
-After deploy, check `https://<your-api-service>.onrender.com/api/health`. It should return `{"status":"ok","database":"connected"}`. If the service exits during startup, check that Atlas Network Access allows connections from the deployment and that `MONGODB_URI` is correct. Keep credentials out of Git and frontend files.
+Before deploying, create an AWS Secrets Manager secret named `taskflow/mongodb-uri` with the MongoDB Atlas connection string as its secret value. The AWS identity deploying the stack must be allowed to read that secret. The template injects the secret into Lambda as `MONGODB_URI`; do not commit `.env` or put credentials in the template. For the first deployment, `FrontendOrigin` can keep its default. After Amplify creates the UI, update the stack's `FrontendOrigin` to the exact Amplify site origin and redeploy.
+
+Copy the `ApiUrl` output after deployment. Check `<ApiUrl>/api/health` for `{"status":"ok","database":"connected"}` and `<ApiUrl>/` for the welcome response. Ensure MongoDB Atlas Network Access permits the Lambda's outbound connections. Lambda outbound addresses are not fixed by default; for production, use a controlled egress IP setup rather than opening Atlas to every IP.
