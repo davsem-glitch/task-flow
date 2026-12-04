@@ -5,7 +5,11 @@
 (function () {
   'use strict';
 
-  const API_BASE_URL = (window.TODO_API_BASE_URL || 'http://localhost:3000/api').replace(/\/+$/, '');
+  const isLocalDevelopment = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+  const defaultApiBaseUrl = isLocalDevelopment
+    ? 'http://localhost:3000/api'
+    : 'https://backend-vpzh.onrender.com/api';
+  const API_BASE_URL = (window.TODO_API_BASE_URL || defaultApiBaseUrl).replace(/\/+$/, '');
   const TODO_MIGRATION_KEY = 'taskflow_todos_api_migrated_v1';
   const KEYS = {
     todos: 'taskflow_todos_v1',
@@ -116,7 +120,6 @@
     }
   });
 
-  function persistTasks() { writeCollection(KEYS.todos, tasks); }
   function persistCategories() { writeCollection(KEYS.categories, categories); }
   function persistHabits() { writeCollection(KEYS.habits, habits); }
 

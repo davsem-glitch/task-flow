@@ -16,7 +16,7 @@ npm install
 Copy-Item .env.example .env
 ```
 
-Edit `.env` and set `MONGODB_URI` to your own MongoDB connection string. Never commit `.env` or share its password. Set `FRONTEND_ORIGIN` to the exact origin used by Live Server; its default is `http://127.0.0.1:5500`.
+Edit `.env` and set `MONGODB_URI` to your own MongoDB connection string. Never commit `.env` or share its password. `FRONTEND_ORIGIN` accepts comma-separated origins; the server allows the local Live Server origin and the deployed TaskFlow UI by default.
 
 Start the API:
 
@@ -37,6 +37,7 @@ The API listens on `http://localhost:3000`. Check `GET /api/health` to verify th
 | DELETE | `/api/todos/:id` | Delete a todo; returns `204` |
 | PATCH | `/api/todos/category` | Rename/move todos to a category; body: `{"from":"Old","to":"New"}` |
 | POST | `/api/todos/import` | Import legacy todos only when the database has no todos |
+| GET | `/` | API welcome/status response |
 | GET | `/api/health` | Check API and database connection |
 
 Example create request:

@@ -114,7 +114,7 @@
                   <select id="priorityFilter" aria-label="Filter by priority"><option value="">Every priority</option><option value="high">High priority</option><option value="medium">Medium priority</option><option value="low">Low priority</option></select>
                 </div>
               </div>
-              <div class="task-list" id="taskList" aria-live="polite"></div>
+              <div class="task-list" id="taskList" aria-live="polite"><div class="empty-state" role="status"><h3>Loading your tasks</h3><p>Loading saved tasks from the API.</p></div></div>
               <div class="task-panel-footer"><span id="taskFooterText">0 tasks</span><button class="text-button" id="clearCompletedButton" type="button">Clear completed</button></div>
             </section>
           </div>
@@ -222,7 +222,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="js/utils.js"></script>
-  <script>window.TODO_API_BASE_URL = 'https://task-flow-647.onrender.com/api';</script>
   <script src="js/todoService.js"></script>
   <script src="js/app.js"></script>
 </body>

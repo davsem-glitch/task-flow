@@ -23,11 +23,14 @@ function normalizeOrigin(origin) {
   }
 }
 
-const allowedOrigins = (process.env.FRONTEND_ORIGIN || defaultFrontendOrigins.join(','))
+const configuredFrontendOrigins = (process.env.FRONTEND_ORIGIN || '')
   .split(',')
   .map((origin) => origin.trim())
-  .filter(Boolean)
-  .map(normalizeOrigin);
+  .filter(Boolean);
+const allowedOrigins = [...new Set([
+  ...defaultFrontendOrigins,
+  ...configuredFrontendOrigins
+].map(normalizeOrigin))];
 
 app.use(cors({
   origin(origin, callback) {
@@ -36,6 +39,14 @@ app.use(cors({
   }
 }));
 app.use(express.json({ limit: '1mb' }));
+
+app.get('/', (_req, res) => {
+  res.json({
+    name: 'TaskFlow Todo API',
+    status: 'ok',
+    health: '/api/health'
+  });
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({

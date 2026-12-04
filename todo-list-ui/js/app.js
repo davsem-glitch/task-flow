@@ -19,6 +19,8 @@
   const today = toDateInput(new Date());
   const state = {
     tasks: [],
+    tasksLoading: true,
+    tasksLoadError: '',
     categories: [],
     habits: [],
     currentView: 'overview',
@@ -226,7 +228,11 @@
 
   function renderTasks() {
     const visible = getVisibleTasks();
-    if (!visible.length) {
+    if (state.tasksLoading) {
+      elements.taskList.innerHTML = '<div class="empty-state" role="status"><h3>Loading your tasks</h3><p>Loading saved tasks from the API.</p></div>';
+    } else if (state.tasksLoadError) {
+      elements.taskList.innerHTML = `<div class="empty-state" role="alert"><div class="empty-illustration">!</div><h3>Tasks could not be loaded</h3><p>${escapeHTML(state.tasksLoadError)}</p><button class="text-button" id="retryTasksButton" type="button">Try again</button></div>`;
+    } else if (!visible.length) {
       const filtered = state.searchTerm || state.categoryFilter || state.priorityFilter || state.currentFilter !== 'all';
       const emptyTitle = filtered ? 'No matching tasks' : (state.currentView === 'completed' ? 'Nothing completed yet' : 'You are all caught up');
       const emptyText = filtered ? 'Try changing your search or filters to find what you need.' : 'There are no tasks in this view. Add a task to get started.';
@@ -437,6 +443,7 @@
         state.tasks.unshift(created);
         showToast('New task added.');
       }
+      state.tasksLoadError = '';
       closeModal(elements.taskModal);
       renderAll();
     } catch (error) {
@@ -830,6 +837,7 @@
       if (event.target.matches('.subtask-check')) toggleSubtask(taskRow.dataset.taskId, event.target.dataset.subtaskId, event.target.checked);
     });
     $('#taskList').addEventListener('click', (event) => {
+      if (event.target.closest('#retryTasksButton')) { loadTodos(); return; }
       const row = event.target.closest('[data-task-id]');
       if (event.target.closest('.empty-add-button')) { showTaskModal(); return; }
       if (!row) return;
@@ -922,6 +930,22 @@
     });
   }
 
+  async function loadTodos() {
+    state.tasksLoading = true;
+    state.tasksLoadError = '';
+    renderTasks();
+    try {
+      state.tasks = await TodoService.getTodos();
+    } catch (error) {
+      state.tasks = [];
+      state.tasksLoadError = error.message || 'Could not load tasks from the API.';
+      showToast(state.tasksLoadError, 'error');
+    } finally {
+      state.tasksLoading = false;
+      renderAll();
+    }
+  }
+
   async function init() {
     const savedTheme = safeThemeRead();
     const useDarkTheme = savedTheme !== 'light';
@@ -943,7 +967,9 @@
       state.tasks = tasksResult.value;
     } else {
       state.tasks = [];
+      state.tasksLoadError = tasksResult.reason?.message || 'Could not load tasks from the API.';
     }
+    state.tasksLoading = false;
     if (categoriesResult.status === 'fulfilled') state.categories = categoriesResult.value;
     if (habitsResult.status === 'fulfilled') state.habits = habitsResult.value;
 

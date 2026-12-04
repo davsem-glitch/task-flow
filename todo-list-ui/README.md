@@ -44,7 +44,11 @@ todo-list-ui/
 3. Start VS Code **Live Server** from this folder's `index.html`, using `http://127.0.0.1:5500` (the default allowed CORS origin).
 4. Check `http://localhost:3000/api/health` to confirm the API and database are connected.
 
-The frontend's API base URL defaults to `http://localhost:3000/api`; set `window.TODO_API_BASE_URL` before loading `js/todoService.js` if you need a different API URL. Google Fonts require an internet connection.
+The frontend uses `http://localhost:3000/api` on `localhost` and `127.0.0.1`, and `https://backend-vpzh.onrender.com/api` on deployed hosts. Set `window.TODO_API_BASE_URL` before loading `js/todoService.js` to override either default. Todos load from and save to the API; localStorage is read only for a one-time migration of older saved todos. Google Fonts require an internet connection.
+
+## Deploy on Render
+
+Deploy this folder as a **Static Site** with Root Directory `todo-list-ui`, no build command, and Publish Directory `.`. The deployed UI selects the production API URL automatically. The API's `FRONTEND_ORIGIN` must include `https://todo-list-ui-jco7.onrender.com`.
 
 ## Data storage and existing data
 
@@ -52,7 +56,7 @@ The todo service continues using the original key `taskflow_todos_v1`, so tasks 
 
 Todos are loaded from and saved to the API. On the first load, if MongoDB has no todos, saved todos in this browser are imported once. The existing localStorage todo data is left in place as a backup. If MongoDB already contains todos, the local data is not imported. Categories, habits, and theme preference continue to be specific to this browser.
 
-If the API is unavailable, the UI still loads local categories and habits, but Todo data cannot load or be saved until the backend is running. Keep `npm run dev` open in a separate terminal while using the frontend.
+If the API is unavailable, the UI still loads local categories and habits, but Todo data cannot load or be saved until the backend is running. The task list shows a loading state while the API request is pending, distinguishes request failures from a genuinely empty list, and provides a retry action. Keep `npm run dev` open in a separate terminal while using the frontend locally.
 
 ## Main JavaScript responsibilities
 
